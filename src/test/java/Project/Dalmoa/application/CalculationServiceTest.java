@@ -4,12 +4,11 @@ import Project.Dalmoa.domain.subscribe.Currency;
 import Project.Dalmoa.domain.subscribe.SubCategory;
 import Project.Dalmoa.domain.subscribe.Subscribe;
 import Project.Dalmoa.domain.subscribe.Term;
-import Project.Dalmoa.presentation.dto.calculation.ExchangeRateResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.client.RestClient;
 
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -17,22 +16,19 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CalculationServiceTest {
-    private static final String BASE_URL = "http://Test.com/";
-    private static final String API_KEY = "testApiKey";
+    @Mock
+    private ExchangeRateService exchangeRateService;
 
-    private RestClient restClient;
     private CalculationService calculationService;
 
     @BeforeEach
     void setUp() {
-        restClient = mock(RestClient.class, RETURNS_DEEP_STUBS);
-        calculationService = new CalculationService(restClient, API_KEY, BASE_URL);
+        calculationService = new CalculationService(exchangeRateService);
     }
 
     @Test
@@ -238,16 +234,9 @@ class CalculationServiceTest {
     }
 
     @Test
-    void getExchangeRate_외화는_외부API에서_받은_환율을_반환() {
+    void getExchangeRate_외화는_ExchangeRateService의_환율을_반환() {
         //given
-        ExchangeRateResponse response = new ExchangeRateResponse(
-                "success", "USD", Map.of("KRW", 1350.0)
-        );
-        when(restClient.get()
-                .uri(BASE_URL + API_KEY + "/latest/" + Currency.USD.name())
-                .retrieve()
-                .body(ExchangeRateResponse.class)
-        ).thenReturn(response);
+        when(exchangeRateService.getKrwRate(Currency.USD)).thenReturn(1350.0);
 
         //when
         double result = calculationService.getExchangeRate(Currency.USD);
@@ -257,13 +246,10 @@ class CalculationServiceTest {
     }
 
     @Test
-    void getExchangeRate_API_실패시_USD는_기본값_1300을_반환() {
+    void getExchangeRate_환율정보_없으면_USD는_기본값_1300을_반환() {
         //given
-        when(restClient.get()
-                .uri(BASE_URL + API_KEY + "/latest/" + Currency.USD.name())
-                .retrieve()
-                .body(ExchangeRateResponse.class)
-        ).thenReturn(null);
+        when(exchangeRateService.getKrwRate(Currency.USD))
+                .thenThrow(new IllegalStateException("USD 환율 정보가 없습니다."));
 
         //when
         double result = calculationService.getExchangeRate(Currency.USD);
@@ -273,11 +259,29 @@ class CalculationServiceTest {
     }
 
     @Test
-    void getExchangeRate_KRW는_API호출없이_1을_반환() {
+    void getExchangeRate_KRW는_환율조회없이_1을_반환() {
         //when
         double result = calculationService.getExchangeRate(Currency.KRW);
 
         //then
         assertThat(result).isEqualTo(1.0);
+        verifyNoInteractions(exchangeRateService);
+    }
+
+    @Test
+    void monthlyKrwAmount_외화_구독은_환율을_곱해서_반환() {
+        //given
+        Subscribe subscribe = Subscribe.createSubscribe(
+                null, "스포티파이", 10.0, Currency.USD,
+                LocalDateTime.of(2026, 8, 1, 0, 0),
+                SubCategory.MUSIC, null, Term.MONTH
+        );
+        when(exchangeRateService.getKrwRate(Currency.USD)).thenReturn(1350.0);
+
+        //when
+        double result = calculationService.monthlyKrwAmount(subscribe, YearMonth.of(2026, 8));
+
+        //then
+        assertThat(result).isEqualTo(10.0 * 1350.0);
     }
 }

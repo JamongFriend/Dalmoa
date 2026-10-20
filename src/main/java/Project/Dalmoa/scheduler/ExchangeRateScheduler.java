@@ -20,6 +20,7 @@ public class ExchangeRateScheduler {
     public void scheduleExchangeRateUpdate() {
         log.info("Starting scheduled exchange rate update...");
         exchangeRateService.updateExchangeRates();
+        exchangeRateService.evictExchangeRateCache();
     }
 
     // Run once when the application is ready
@@ -27,5 +28,6 @@ public class ExchangeRateScheduler {
     public void onApplicationReady() {
         log.info("Application ready. Performing initial exchange rate update...");
         exchangeRateService.updateExchangeRates();
+        exchangeRateService.evictExchangeRateCache();
     }
 }
