@@ -66,9 +66,14 @@ public class NotificationService {
 
     // 특정 알림을 읽음 처리
     @Transactional
-    public void markAsRead(Long notificationId) {
+    public void markAsRead(Long notificationId, Long memberId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 알림이 없습니다."));
+
+        if (!notification.getMember().getId().equals(memberId)) {
+            throw new IllegalStateException("읽음 처리 권한이 없습니다.");
+        }
+
         notification.markAsRead();
     }
 

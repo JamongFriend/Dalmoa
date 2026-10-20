@@ -27,8 +27,8 @@ public class NotificationController {
 
     // 알림 읽음 처리
     @PatchMapping("/{id}/read")
-    public ResponseEntity<Void> readNotification(@PathVariable Long id) {
-        notificationService.markAsRead(id);
+    public ResponseEntity<Void> readNotification(@PathVariable Long id, @AuthenticationPrincipal Long memberId) {
+        notificationService.markAsRead(id, memberId);
         return ResponseEntity.noContent().build();
     }
 
