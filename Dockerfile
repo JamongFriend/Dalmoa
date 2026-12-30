@@ -1,5 +1,5 @@
-# 1. Build stage: 빌드를 위한 환경 (JDK 21)
-FROM eclipse-temurin:21-jdk-alpine AS build
+# 1. Build stage: 빌드를 위한 환경 (JDK 25)
+FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /app
 
 # Gradle 빌드에 필요한 파일들 복사
@@ -13,8 +13,8 @@ COPY src src
 RUN chmod +x ./gradlew
 RUN ./gradlew clean bootJar -x test
 
-# 2. Run stage: 실행을 위한 가벼운 환경 (JRE 21)
-FROM eclipse-temurin:21-jre-alpine
+# 2. Run stage: 실행을 위한 가벼운 환경 (JRE 25)
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
 # 빌드 스테이지에서 생성된 jar 파일만 복사

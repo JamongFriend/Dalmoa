@@ -12,7 +12,7 @@
 ---
 
 ## 🛠 Tech Stack
-*   **Language**: Java 21
+*   **Language**: Java 25
 *   **Framework**: Spring Boot 3.4.1
 *   **Security**: Spring Security, JWT (Json Web Token)
 *   **Database**: MySQL 8.0, JPA/Hibernate
@@ -54,8 +54,8 @@ JWT 기반으로 로그인, 토큰 재발급, 로그아웃을 처리합니다. �
 ## 🚀 Getting Started
 
 ### Prerequisites
-*   JDK 21
-*   Gradle 8.x 이상
+*   JDK 25
+*   Gradle 9.x (Wrapper 포함)
 
 ### Environment Variables
 비밀값은 `application.yml`에 하드코딩하지 않고 환경 변수로 주입합니다. 프로젝트 루트에 `.env.example`을 참고해 `.env` 파일을 만들고 아래 값을 채워주세요.
