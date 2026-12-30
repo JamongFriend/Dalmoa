@@ -4,12 +4,9 @@ import Project.Dalmoa.domain.subscribe.Currency;
 import Project.Dalmoa.domain.subscribe.SubCategory;
 import Project.Dalmoa.domain.subscribe.Subscribe;
 import Project.Dalmoa.domain.subscribe.Term;
-import Project.Dalmoa.presentation.dto.calculation.ExchangeRateResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -20,20 +17,9 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class CalculationService {
-    private final RestClient restClient;
-    private final String apiKey;
-    private final String baseUrl;
-
-    public CalculationService(
-            RestClient restClient,
-            @Value("${exchange.api.key}") String apiKey,
-            @Value("${exchange.api.base-url}") String baseUrl
-    ) {
-        this.restClient = restClient;
-        this.apiKey = apiKey;
-        this.baseUrl = baseUrl;
-    }
+    private final ExchangeRateService exchangeRateService;
 
     // 이번 달 기준, 구독 목록의 월 환산 총액을 원화로 합산
     public double totalAmount(List<Subscribe> list) {
@@ -141,34 +127,15 @@ public class CalculationService {
         return count;
     }
 
-    // 외부 환율 API에서 해당 통화의 KRW 환율을 조회 (캐시 적용)
-    @Cacheable(value = "exchangeRate", key = "#currency")
+    // 해당 통화의 KRW 환율 조회 (스케줄러가 DB에 저장한 환율을 ExchangeRateService 캐시를 통해 사용)
     public double getExchangeRate(Currency currency) {
         if (currency == Currency.KRW) return 1.0;
 
         try {
-            log.info("Fetching exchange rate for {} from external API", currency);
-            
-            // Base currency를 해당 통화(예: USD)로 설정하여 KRW 환율을 가져옴
-            ExchangeRateResponse response = restClient.get()
-                    .uri(baseUrl + apiKey + "/latest/" + currency.name())
-                    .retrieve()
-                    .body(ExchangeRateResponse.class);
-
-            if (response == null || !"success".equals(response.result()) || response.conversion_rates() == null) {
-                log.error("Failed to fetch exchange rate for {}. Response: {}", currency, response);
-                throw new RuntimeException("환율 정보를 가져오지 못했습니다.");
-            }
-
-            Double krwRate = response.conversion_rates().get("KRW");
-            if (krwRate == null) {
-                throw new RuntimeException(currency.name() + "에 대한 KRW 환율 정보가 없습니다.");
-            }
-
-            return krwRate;
+            return exchangeRateService.getKrwRate(currency);
         } catch (Exception e) {
-            log.warn("API Error occurred: {}. Falling back to default rate (1300.0 for USD).", e.getMessage());
-            // API 오류 발생 시 기본값 제공 (필요 시 조정)
+            log.warn("Exchange rate lookup failed: {}. Falling back to default rate (1300.0 for USD).", e.getMessage());
+            // 환율 데이터가 아직 없을 때 기본값 제공 (필요 시 조정)
             if (currency == Currency.USD) return 1300.0;
             return 1.0;
         }

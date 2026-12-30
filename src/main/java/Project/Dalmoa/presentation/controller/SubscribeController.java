@@ -1,10 +1,12 @@
 package Project.Dalmoa.presentation.controller;
 
 import Project.Dalmoa.application.SubscribeService;
+import Project.Dalmoa.domain.subscribe.SubscribePreset;
 import Project.Dalmoa.presentation.dto.subscribe.request.SubscribeRequest;
 import Project.Dalmoa.presentation.dto.subscribe.response.DashboardResponse;
 import Project.Dalmoa.presentation.dto.subscribe.response.SubscribeDetailResponse;
 import Project.Dalmoa.presentation.dto.subscribe.response.SubscribeListResponse;
+import Project.Dalmoa.presentation.dto.subscribe.response.SubscribePresetResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -52,6 +55,13 @@ public class SubscribeController {
                                                             @RequestParam(required = false) Integer year,
                                                             @RequestParam(required = false) Integer month) {
         return ResponseEntity.ok(subscribeService.getDashboard(memberId, resolveTargetMonth(year, month)));
+    }
+
+    @GetMapping("/presets")
+    public ResponseEntity<List<SubscribePresetResponse>> getPresets() {
+        return ResponseEntity.ok(Arrays.stream(SubscribePreset.values())
+                .map(SubscribePresetResponse::from)
+                .toList());
     }
 
     // year, month가 둘 다 주어지면 해당 달을, 아니면 이번 달을 기준으로 사용
